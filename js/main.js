@@ -1038,9 +1038,51 @@
       const testModal = document.getElementById('test-feature-modal');
       const closeTestModalBtn = document.getElementById('close-test-modal');
       const ackTestModalBtn = document.getElementById('ack-test-modal');
+      const devModalFeatureLabel = document.getElementById('dev-modal-feature-label');
 
-      function openTestFeatureModal() {
+      // Release Countdown Timer -> 1 October 2027 (local midnight)
+      const RELEASE_TARGET_MS = new Date(2027, 9, 1, 0, 0, 0).getTime();
+      const releaseDaysEl = document.getElementById('release-days');
+      const releaseHoursEl = document.getElementById('release-hours');
+      const releaseMinutesEl = document.getElementById('release-minutes');
+      const releaseSecondsEl = document.getElementById('release-seconds');
+      const releaseCountdownGrid = document.getElementById('release-countdown-grid');
+      const releaseCountdownDone = document.getElementById('release-countdown-done');
+      let releaseCountdownInterval = null;
+
+      function updateReleaseCountdown() {
+        if (!releaseDaysEl || !releaseHoursEl || !releaseMinutesEl || !releaseSecondsEl) return;
+        const diff = RELEASE_TARGET_MS - Date.now();
+        if (diff <= 0) {
+          if (releaseCountdownGrid) releaseCountdownGrid.classList.add('hidden');
+          if (releaseCountdownDone) releaseCountdownDone.classList.remove('hidden');
+          if (releaseCountdownInterval) {
+            clearInterval(releaseCountdownInterval);
+            releaseCountdownInterval = null;
+          }
+          return;
+        }
+        const totalSeconds = Math.floor(diff / 1000);
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        releaseDaysEl.textContent = String(days).padStart(2, '0');
+        releaseHoursEl.textContent = String(hours).padStart(2, '0');
+        releaseMinutesEl.textContent = String(minutes).padStart(2, '0');
+        releaseSecondsEl.textContent = String(seconds).padStart(2, '0');
+      }
+
+      updateReleaseCountdown();
+      releaseCountdownInterval = setInterval(updateReleaseCountdown, 1000);
+
+      function openTestFeatureModal(featureName) {
         if (!testModal) return;
+        if (devModalFeatureLabel) {
+          devModalFeatureLabel.textContent = featureName ? `${featureName} · Preview` : 'Interactive Preview';
+        }
+        updateReleaseCountdown();
         activeModalTrigger = document.activeElement;
         testModal.classList.add('is-active');
         if (typeof lenis !== 'undefined') lenis.stop();
@@ -1053,6 +1095,9 @@
         if (typeof lenis !== 'undefined') lenis.start();
         releaseFocusFromModal(testModal);
       }
+
+      window.openTestFeatureModal = openTestFeatureModal;
+      window.closeTestFeatureModal = closeTestFeatureModal;
 
       if (closeTestModalBtn) closeTestModalBtn.addEventListener('click', closeTestFeatureModal);
       if (ackTestModalBtn) ackTestModalBtn.addEventListener('click', closeTestFeatureModal);
